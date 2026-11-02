@@ -228,12 +228,18 @@ export function renderPose(body, pose, style, buf) {
     if (st === 'tank' || st === 'vest') line(b, h[0] + 1, h[1], kn[0] + 1, kn[1], shade(col.thigh, 0.8 * k)); // seam
     capsule(b, kn[0], kn[1], an[0], an[1], shinT, shade(col.shin, k));
     // foot: heel behind the ankle, toes in front, slightly below the ankle
-    const toe = end([an[0], an[1] + 1], 90 - footA, footL);
-    const heel = end([an[0], an[1] + 1], 90 - footA, -heelL);
+    const heels = st === 'bikini';          // high heels: heel raised, toes down, a thin spike under the heel
+    const toe = end([an[0], an[1] + (heels ? 2.2 : 1)], 90 - footA, footL);
+    const heel = end([an[0], an[1] + (heels ? -1.2 : 1)], 90 - footA, -heelL);
     const fc = shade(col.foot, k);
     capsule(b, heel[0], heel[1], toe[0], toe[1], footT, fc);
     capsule(b, heel[0], heel[1] + footT * 0.35, toe[0], toe[1] + footT * 0.35, 1.6, shade(fc, 0.7), true); // sole
-    if (st === 'gi' || st === 'bikini') { /* bare feet: toe line */ px(b, Math.floor(toe[0]), Math.floor(toe[1]), shade(fc, 0.75)); }
+    if (heels) {
+      const spike = hex(C.belt || '#e8c080');
+      line(b, heel[0], heel[1] + 1, heel[0], heel[1] + 4.5, spike);                       // stiletto
+      line(b, toe[0] - 1, toe[1] + footT * 0.5, toe[0] + 1, toe[1] + footT * 0.5, spike);  // toe strap
+      line(b, an[0] - 1.5, an[1] + 0.5, an[0] + 1.5, an[1] + 0.5, spike);                  // ankle strap
+    } else if (st === 'gi') { /* bare feet: toe line */ px(b, Math.floor(toe[0]), Math.floor(toe[1]), shade(fc, 0.75)); }
   }
   let handPos = null;
   function arm(side, upA, foreA, k) {
@@ -308,10 +314,18 @@ export function renderPose(body, pose, style, buf) {
     if (C.belt) band(0.78, 0.9, C.belt, 0, true);
     if (C.accent) { dot(0.2, 0, hex(C.accent)); dot(0.35, 0, hex(C.accent)); }
   } else if (st === 'bikini') {
-    band(0.2, 0.4, C.top, 0, false);
-    const cl = tp(0.3, -0.3), cr = tp(0.3, 0.3);
-    capsule(b, cl[0], cl[1], cl[0], cl[1], 4.5 * LW, hex(C.top)); capsule(b, cr[0], cr[1], cr[0], cr[1], 4.5 * LW, hex(C.top));
-    band(0.84, 1.0, C.bottom, 0, false);
+    // bust: two rounded cups over a fuller chest, thin straps
+    const cl = tp(0.32, -0.4), cr = tp(0.32, 0.4);
+    const bust = 11 * LW * build.torsoW;   // capsule size is a diameter
+    capsule(b, cl[0], cl[1] + 1, cl[0], cl[1] + 1, bust + 3, skin);                   // chest volume (skin)
+    capsule(b, cr[0], cr[1] + 1, cr[0], cr[1] + 1, bust + 3, skin);
+    const s1 = tp(0.0, -0.5), s2 = tp(0.0, 0.5);
+    line(b, s1[0], s1[1], cl[0], cl[1] - bust * 0.5, hex(C.top)); line(b, s2[0], s2[1], cr[0], cr[1] - bust * 0.5, hex(C.top)); // halter straps
+    capsule(b, cl[0], cl[1], cl[0], cl[1], bust, hex(C.top)); capsule(b, cr[0], cr[1], cr[0], cr[1], bust, hex(C.top));
+    px(b, Math.floor(cl[0] - 1), Math.floor(cl[1] - 1), hex(C.top2 || '#ffffff')); px(b, Math.floor(cr[0] - 1), Math.floor(cr[1] - 1), hex(C.top2 || '#ffffff')); // shine
+    // tanga: a thin string across the hips and a small triangle in front
+    band(0.85, 0.89, C.bottom, 0, true);
+    poly(b, [tp(0.86, -0.46), tp(0.86, 0.46), tp(1.0, 0.0)], hex(C.bottom), perp, mid(0.93), shoulderW / 2);
     if (C.accent) { // glitter
       const g = hex(C.accent);
       for (const [t, sd] of [[0.22, -0.5], [0.27, 0.45], [0.33, -0.2], [0.24, 0.1], [0.36, 0.55], [0.87, -0.35], [0.9, 0.3], [0.95, -0.05], [0.86, 0.1]]) dot(t, sd, g);

@@ -330,8 +330,17 @@ body: {
 Optional `build` fields: `waist` (default 1) pinches the torso near 70% of its
 height when lower than 1. `hips` (default 1) scales the hip line width and the
 hip joint spacing. The torso polygon is sampled at six heights, so the curve
-shows. NOVA uses `waist: 0.72` and `hips: 1.35`. The bikini outfit draws nine
-glitter dots in the accent color.
+shows. NOVA uses `waist: 0.72` and `hips: 1.35`.
+
+The `bikini` outfit style has three parts in `renderPose`:
+
+- Halter top: two large round cups (diameter `11 * LW * torsoW`) over a
+  skin-colored chest volume, thin straps to the shoulders, one shine pixel
+  on each cup, and nine glitter dots in the accent color.
+- Tanga bottom: a thin string band at 85-89% of the torso height and a small
+  front triangle. The hips show skin.
+- High heels (in `leg()`): the heel is raised and the toes are lowered. A
+  stiletto line goes under the heel. Toe and ankle straps use the `belt` color.
 
 The hair is drawn as part of the head slot background only when the fighter
 uses its default pixel face; a custom face replaces the entire head slot.

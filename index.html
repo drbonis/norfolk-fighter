@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#000000">
+<title>Norfolk Fighter</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="stage">
+  <canvas id="game" width="480" height="270"></canvas>
+
+  <!-- Touch controls (shown in landscape on touch devices) -->
+  <div id="touch" class="layout-hidden">
+    <div id="dpad" aria-label="direction pad">
+      <div class="dpad-arrow up"></div>
+      <div class="dpad-arrow down"></div>
+      <div class="dpad-arrow left"></div>
+      <div class="dpad-arrow right"></div>
+      <div id="dpad-knob"></div>
+    </div>
+    <div id="buttons">
+      <div id="btn-punch" class="btn" data-btn="punch">P</div>
+      <div id="btn-kick" class="btn" data-btn="kick">K</div>
+      <div id="btn-special" class="btn" data-btn="special">S</div>
+    </div>
+    <div id="btn-start" class="btn small" data-btn="start">START</div>
+  </div>
+
+  <!-- Face editor overlay (DOM UI, driven by js/screens/faces.js) -->
+  <div id="face-editor" class="overlay hidden">
+    <div class="panel">
+      <h1 data-i18n="faces_title">FACES</h1>
+      <div class="row">
+        <label><span data-i18n="faces_fighter">FIGHTER</span>
+          <select id="face-fighter"></select>
+        </label>
+        <div id="face-current" class="preview-box" title="current head"></div>
+      </div>
+      <div class="row style-card">
+        <canvas id="face-example" width="36" height="40"></canvas>
+        <div class="style-text">
+          <p data-i18n="faces_help"></p>
+          <textarea id="face-prompt" readonly rows="4"></textarea>
+          <button id="face-copy" data-i18n="faces_copy">COPY PROMPT</button>
+        </div>
+      </div>
+      <div class="row">
+        <input type="file" id="face-file" accept="image/*">
+      </div>
+      <div class="row crop-row">
+        <canvas id="face-crop" width="252" height="280"></canvas>
+        <div class="previews">
+          <canvas id="face-preview" width="36" height="40"></canvas>
+          <canvas id="face-preview4" width="144" height="160"></canvas>
+          <p class="hint" data-i18n="faces_crop_hint"></p>
+        </div>
+      </div>
+      <div class="row actions">
+        <button id="face-save" data-i18n="faces_save">SAVE</button>
+        <button id="face-remove" data-i18n="faces_remove">REMOVE</button>
+        <button id="face-back" data-i18n="back">BACK</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="rotate" class="overlay hidden"><p data-i18n="rotate">ROTATE YOUR PHONE</p></div>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

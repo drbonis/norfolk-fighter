@@ -1,0 +1,72 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><link rel="stylesheet" href="../css/style.css">
+<!-- Development harness: open scripts/harness.html?screen=title|menu|select|fight|faces[&p1=id][&p2=id][&noai=1][&quick=1][&steps=N&script=JSON&trace=a-b] through scripts/serve.sh. It mirrors the markup of index.html, drives the game with fake key events and prints errors in the top-left corner. -->
+<style>#log{position:fixed;left:0;top:0;color:#0f0;background:rgba(0,0,0,.7);font:12px monospace;z-index:99;max-width:60%;white-space:pre-wrap}</style></head>
+<body>
+<div id="stage">
+  <canvas id="game" width="480" height="270"></canvas>
+  <div id="touch" class="layout-hidden"><div id="dpad"><div id="dpad-knob"></div></div><div id="buttons">
+  <div id="btn-punch" class="btn">P</div><div id="btn-kick" class="btn">K</div><div id="btn-special" class="btn">S</div></div><div id="btn-start" class="btn small">START</div></div>
+  <div id="face-editor" class="overlay hidden"><div class="panel"><h1 data-i18n="faces_title"></h1>
+   <select id="face-fighter"></select><div id="face-current"></div><canvas id="face-example" width="36" height="40"></canvas>
+   <p data-i18n="faces_help"></p><textarea id="face-prompt"></textarea><button id="face-copy"></button><input type="file" id="face-file">
+   <canvas id="face-crop" width="252" height="280"></canvas><canvas id="face-preview" width="36" height="40"></canvas><canvas id="face-preview4" width="144" height="160"></canvas>
+   <p data-i18n="faces_crop_hint"></p><button id="face-save"></button><button id="face-remove"></button><button id="face-back"></button></div></div>
+  <div id="rotate" class="overlay hidden"><p></p></div>
+</div>
+<div id="log"></div>
+<script>
+const log = (s) => { document.getElementById('log').textContent += s + '\n'; };
+window.onerror = (m, src, l, c) => log('ERROR ' + m + ' @' + src + ':' + l);
+window.addEventListener('unhandledrejection', (e) => log('REJECT ' + e.reason));
+const ce = console.error; console.error = (...a) => { log('CERR ' + a.join(' ')); ce(...a); };
+</script>
+<script type="module">
+import '../js/main.js';
+const q = new URLSearchParams(location.search);
+const key = (k, code) => { document.dispatchEvent(new KeyboardEvent('keydown', { key: k, code, bubbles: true })); };
+const keyUp = (k, code) => { document.dispatchEvent(new KeyboardEvent('keyup', { key: k, code, bubbles: true })); };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+(async () => {
+  await sleep(300);
+  const NF = window.NF;
+  const scr = q.get('screen') || 'title';
+  if (scr === 'menu') { key('Enter', 'Enter'); await sleep(50); keyUp('Enter', 'Enter'); }
+  if (scr === 'select') NF.setScreen('select', { mode: 'arcade' });
+  if (scr === 'faces') NF.setScreen('faces');
+  if (scr === 'fight') {
+    if (q.get('p2')) NF.setScreen('fight', { mode: 'versus', p1Id: q.get('p1') || 'nova', p2Id: q.get('p2') });
+    else NF.setScreen('fight', { mode: 'arcade', p1Id: q.get('p1') || 'nova', ladder: ['kenji', 'jax', 'brick', 'morgana', 'lili'], ladderIndex: 0 });
+    if (q.get('noai')) NF.screen.ai = { decide: () => ({ x: 0, y: 0, punch: false, kick: false, special: false }), reset() {} };
+    if (q.get('quick')) { await sleep(100); } else {
+    await sleep(2800);
+    key('ArrowRight', 'ArrowRight'); await sleep(600); keyUp('ArrowRight', 'ArrowRight');
+    key('z', 'KeyZ'); await sleep(40); keyUp('z', 'KeyZ'); await sleep(300);
+    key('x', 'KeyX'); await sleep(40); keyUp('x', 'KeyX'); await sleep(300);
+    // special: 2 2 K for nova
+    key('ArrowDown','ArrowDown'); await sleep(60); keyUp('ArrowDown','ArrowDown'); await sleep(60);
+    key('ArrowDown','ArrowDown'); await sleep(60); key('x','KeyX'); await sleep(40); keyUp('x','KeyX'); keyUp('ArrowDown','ArrowDown');
+    await sleep(parseInt(q.get('wait') || '400'));
+    }
+  }
+  if (q.get('steps')) {
+    const held = {};
+    const down = (k, c) => { if (!held[k]) { key(k, c); held[k] = c; } };
+    const up = (k) => { if (held[k]) { keyUp(k, held[k]); delete held[k]; } };
+    const script = JSON.parse(q.get('script') || '[]'); // [[step, 'down'|'up'|'hp', key, code]]
+    const n = parseInt(q.get('steps'));
+    for (let i = 0; i < n; i++) {
+      for (const [st, act, k, c] of script) if (st === i) {
+        if (act === 'down') down(k, c); else if (act === 'up') up(k);
+        else if (act === 'hp') NF.screen.match.fighters[1].hp = k;
+      }
+      NF.input.update(); NF.screen.update(); NF.frame++;
+      if (q.get('trace') && i >= parseInt(q.get('trace').split('-')[0]) && i <= parseInt(q.get('trace').split('-')[1])) {
+        const m = NF.screen.match, f = m.fighters[0];
+        log(i + ' st=' + f.state + ' anim=' + f.anim + ' ph=' + m.phase + ' dir=' + NF.input.dirNumpad() + ' K=' + NF.input.pressed.kick + ' sp=' + NF.input.matchSequence(['2','2','K'], f.facing) + ' hist=' + JSON.stringify(NF.input.history.slice(-4)) + ' p2=' + m.fighters[1].state);
+      }
+    }
+    NF.screen.draw(NF.ctx);
+  }
+  log('screen=' + NF.screenName + ' frame=' + NF.frame + (NF.screens.fight && scr === 'fight' ? '' : ''));
+})();
+</script></body></html>

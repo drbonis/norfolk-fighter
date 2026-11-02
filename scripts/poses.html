@@ -1,0 +1,41 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<!-- Pose preview: open scripts/poses.html?fighter=lili&anims=idle,walk,kickB[&scale=2][&hand=1] through scripts/serve.sh
+     or render it with scripts/poses.sh. Each row shows every frame of one animation (in-betweens included),
+     with its duration in frames. hand=1 marks the front hand anchor with a red dot. -->
+<style>body{margin:0;background:#2a2a3a}canvas{image-rendering:pixelated}#log{color:#f66;font:14px monospace;white-space:pre-wrap}</style></head>
+<body><div id="log"></div><script>
+window.onerror = (m, s, l) => { document.getElementById('log').textContent += 'ERROR ' + m + ' @' + s + ':' + l + '\n'; };
+</script><script type="module">
+import { getFighter } from '../js/fighters.js';
+import { buildFighterSprites, drawFighterFrame, handWorld, FRAME_W, FRAME_H } from '../js/sprites.js';
+import { createFaceStore } from '../js/faces.js';
+const q = new URLSearchParams(location.search);
+const def = getFighter(q.get('fighter') || 'lili');
+const anims = (q.get('anims') || 'idle,walk,punch,kick').split(',');
+const scale = parseInt(q.get('scale') || '2');
+const set = buildFighterSprites(def.body, def.id);
+const head = createFaceStore().defaultHead(def);
+const cell = 150, rowH = 150;
+const rows = anims.map((a) => set.frames[a] || set.frames.idle);
+const cols = Math.max(...rows.map((r) => r.length));
+const c = document.createElement('canvas');
+c.width = cols * cell + 80; c.height = anims.length * rowH;
+c.style.width = c.width * scale + 'px'; c.style.height = c.height * scale + 'px';
+document.body.appendChild(c);
+const ctx = c.getContext('2d');
+ctx.imageSmoothingEnabled = false;
+ctx.fillStyle = '#2a2a3a'; ctx.fillRect(0, 0, c.width, c.height);
+ctx.font = '12px monospace';
+anims.forEach((a, i) => {
+  const frames = rows[i];
+  const gy = i * rowH + rowH - 6;
+  ctx.fillStyle = '#556'; ctx.fillRect(0, gy, c.width, 1);
+  ctx.fillStyle = '#fff'; ctx.fillText(a, 4, i * rowH + 14);
+  frames.forEach((fr, j) => {
+    const x = 80 + j * cell + cell / 2;
+    drawFighterFrame(ctx, fr, head, x, gy, 1);
+    ctx.fillStyle = '#ccc'; ctx.fillText(String(fr.dur) + (fr.flip ? 'F' : ''), x - 10, i * rowH + 14);
+    if (q.get('hand')) { const h = handWorld(fr, x, gy, 1); ctx.fillStyle = '#f00'; ctx.fillRect(h.x - 1, h.y - 1, 3, 3); }
+  });
+});
+</script></body></html>

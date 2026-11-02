@@ -1,0 +1,121 @@
+/* Norfolk Fighter – layout and touch controls */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  width: 100%; height: 100%;
+  background: #000;
+  color: #fff;
+  font-family: "Courier New", Courier, monospace;
+  overflow: hidden;
+  touch-action: none;
+  -webkit-user-select: none; user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+#stage { position: fixed; inset: 0; background: #000; }
+#game {
+  position: absolute;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  background: #000;
+  /* main.js sets width/height/left/top */
+}
+
+/* ---------- touch controls ---------- */
+#touch { position: absolute; inset: 0; pointer-events: none; }
+#touch.layout-hidden { display: none; }
+#touch > * { pointer-events: auto; }
+
+#dpad {
+  position: absolute; left: 4vw; bottom: 6vh;
+  width: 32vh; height: 32vh; max-width: 42vw; max-height: 42vw;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.08);
+  border: 2px solid rgba(255,255,255,0.25);
+}
+#dpad-knob {
+  position: absolute; left: 50%; top: 50%;
+  width: 34%; height: 34%;
+  margin-left: -17%; margin-top: -17%;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.25);
+  pointer-events: none;
+}
+.dpad-arrow {
+  position: absolute; width: 0; height: 0; border: 2.2vh solid transparent;
+  opacity: 0.5; pointer-events: none;
+}
+.dpad-arrow.up { top: 6%; left: 50%; margin-left: -2.2vh; border-bottom-color: #fff; border-top: 0; }
+.dpad-arrow.down { bottom: 6%; left: 50%; margin-left: -2.2vh; border-top-color: #fff; border-bottom: 0; }
+.dpad-arrow.left { left: 6%; top: 50%; margin-top: -2.2vh; border-right-color: #fff; border-left: 0; }
+.dpad-arrow.right { right: 6%; top: 50%; margin-top: -2.2vh; border-left-color: #fff; border-right: 0; }
+#dpad.active-up .up, #dpad.active-down .down, #dpad.active-left .left, #dpad.active-right .right { opacity: 1; }
+
+#buttons {
+  position: absolute; right: 4vw; bottom: 6vh;
+  width: 36vh; height: 32vh; max-width: 46vw;
+}
+.btn {
+  position: absolute;
+  width: 14vh; height: 14vh; max-width: 18vw; max-height: 18vw;
+  border-radius: 50%;
+  border: 2px solid rgba(255,255,255,0.35);
+  background: rgba(255,255,255,0.10);
+  color: rgba(255,255,255,0.85);
+  font-weight: bold; font-size: 4vh;
+  display: flex; align-items: center; justify-content: center;
+}
+.btn.down { background: rgba(255,255,255,0.45); color: #000; }
+#btn-punch { left: 0; bottom: 0; border-color: rgba(255,80,80,0.6); }
+#btn-kick { right: 0; bottom: 20%; border-color: rgba(80,160,255,0.6); }
+#btn-special { left: 30%; top: 0; border-color: rgba(255,220,60,0.7); }
+#btn-start {
+  position: absolute; left: 50%; bottom: 2vh; margin-left: -8vh;
+  width: 16vh; height: 6vh; border-radius: 3vh; font-size: 2.6vh;
+  max-width: none; max-height: none;
+}
+#touch.layout-menu #btn-special { display: none; }
+
+/* ---------- overlays ---------- */
+.overlay {
+  position: absolute; inset: 0;
+  background: rgba(0,0,0,0.92);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 10;
+}
+.overlay.hidden { display: none; }
+#rotate p { font-size: 6vw; text-align: center; }
+
+#face-editor { align-items: flex-start; overflow: auto; touch-action: pan-y; }
+#face-editor .panel {
+  width: 100%; max-width: 720px; margin: 0 auto; padding: 12px;
+  font-size: 14px;
+}
+#face-editor h1 { font-size: 20px; margin-bottom: 8px; color: #ffd23f; letter-spacing: 2px; }
+#face-editor .row { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 10px; flex-wrap: wrap; }
+#face-editor label { display: flex; flex-direction: column; gap: 4px; }
+#face-editor select, #face-editor button, #face-editor input[type=file], #face-editor textarea {
+  font-family: inherit; font-size: 14px; color: #fff; background: #222;
+  border: 2px solid #666; padding: 6px 10px; border-radius: 4px;
+}
+#face-editor button { cursor: pointer; background: #333; }
+#face-editor button:active { background: #777; }
+#face-editor textarea { width: 100%; resize: vertical; font-size: 12px; }
+#face-editor .style-card { background: #111; border: 2px solid #444; padding: 8px; border-radius: 6px; }
+#face-editor .style-text { flex: 1; min-width: 200px; }
+#face-editor .style-text p { margin-bottom: 6px; color: #ccc; }
+#face-example, #face-preview, #face-preview4, #face-current canvas, #face-crop {
+  image-rendering: pixelated; image-rendering: crisp-edges;
+  background: #333; border: 2px solid #666;
+}
+#face-example { width: 144px; height: 160px; }
+#face-preview { width: 36px; height: 40px; }
+#face-preview4 { width: 144px; height: 160px; }
+#face-current canvas { width: 108px; height: 120px; }
+#face-crop { width: 252px; height: 280px; max-width: 60vw; touch-action: none; }
+#face-editor .previews { display: flex; flex-direction: column; gap: 6px; }
+#face-editor .hint { color: #999; font-size: 12px; max-width: 200px; }
+#face-editor .actions { gap: 8px; }
+
+/* ---------- face editor additions ---------- */
+#face-crop { height: auto; aspect-ratio: 252 / 280; image-rendering: auto; cursor: grab; }
+#face-editor .previews { min-width: 100px; }

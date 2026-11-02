@@ -354,7 +354,7 @@ export const FIGHTERS = [
     special: {
       id: 'ribbon_lash',
       name: { en: 'RIBBON LASH', es: 'LATIGAZO DE CINTA' },
-      sequence: ['2', '1', '4', 'K'],
+      sequence: ['2', '4', '4', 'P'],
       desc: { en: 'Throws the ribbon and calls it back', es: 'Lanza la cinta y la recupera' },
     },
     style: 'gymnast',

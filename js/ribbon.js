@@ -9,7 +9,9 @@ export const STICK_LEN = 22;
 export function createRibbon(opts = {}) {
   const n = opts.segments || 30, seg = opts.segment || 5;
   const color = opts.color || '#ff4fa3', light = opts.light || '#ffd6ec', stickColor = opts.stick || '#f4f4f4';
-  const gravity = 0.2, damping = 0.93;   // heavy air drag: the ribbon floats and settles quickly
+  // Two physics settings: while circling (idle/walk) the ribbon is light and floats so the
+  // circles stay in the air; otherwise it has heavy air drag and settles quickly.
+  const PHYS = { circling: { gravity: 0.05, damping: 0.965 }, normal: { gravity: 0.2, damping: 0.93 } };
   const pts = Array.from({ length: n }, () => ({ x: 0, y: 0, px: 0, py: 0 }));
   let ready = false, phase = 0, prevMode = '';
   let stick = { x0: 0, y0: 0, x1: 0, y1: 0 };
@@ -42,7 +44,7 @@ export function createRibbon(opts = {}) {
       const fore = Math.atan2(Math.cos(hand.a * Math.PI / 180), Math.sin(hand.a * Math.PI / 180));
       let ang;
       if (mode === 'idle') { phase += 0.13; ang = phase * dir; }                       // big circles
-      else if (mode === 'walk') { phase += 0.22; ang = -Math.PI / 2 * dir + dir * 0.3 + Math.sin(phase) * 1.1; } // snakes in front
+      else if (mode === 'walk') { phase += 0.17; ang = phase * dir; }                  // keeps circling, a bit faster
       else if (mode === 'attack') { phase += 0.4; ang = fore + Math.sin(phase) * 0.25; } // whip follows the arm
       else { phase += 0.03; ang = Math.PI / 2 + Math.sin(phase) * 0.2; }                  // hanging
       hx = hand.x + Math.cos(ang) * STICK_LEN; hy = hand.y + Math.sin(ang) * STICK_LEN;
@@ -51,6 +53,7 @@ export function createRibbon(opts = {}) {
     const h = pts[0];
     if (!ready || Math.abs(h.x - hx) + Math.abs(h.y - hy) > 90) reset(hx, hy);
     // verlet integration
+    const { gravity, damping } = (mode === 'idle' || mode === 'walk') ? PHYS.circling : PHYS.normal;
     for (let i = 1; i < n; i++) {
       const p = pts[i];
       const vx = (p.x - p.px) * damping, vy = (p.y - p.py) * damping;

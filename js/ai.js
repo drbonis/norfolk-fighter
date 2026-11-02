@@ -47,8 +47,7 @@ export function createAI(difficulty = 0.5, rng = Math.random) {
       case 'bull_rush':
       case 'teleport_strike': return dist > 90 && dist < 330;
       case 'ground_quake': return opp.onGround !== false && dist < 180;
-      case 'power_pose':
-        return dist < 105 && (me.hp < me.maxHp * 0.5 || opp.hp > opp.maxHp * 0.7);
+      case 'protein_shake': return dist > 120 && dist < 400 && opp.onGround !== false;
       default: return dist < 150;
     }
   }

@@ -192,7 +192,8 @@ function partColors(body) {
 // ------------------------------------------------------------- render pose
 export function renderPose(body, pose, style, buf) {
   const b = buf || createBuffer();
-  const build = Object.assign({ height: 1, torsoW: 1, limbW: 1, shoulders: 1, muscle: 0.5 }, body.build || {});
+  // waist < 1 pinches the torso near the waist, hips > 1 widens the hip line (feminine builds)
+  const build = Object.assign({ height: 1, torsoW: 1, limbW: 1, shoulders: 1, muscle: 0.5, waist: 1, hips: 1 }, body.build || {});
   const K = (FIGHTER_HEIGHT / DESIGN_H) * build.height;   // design units -> pixels
   const LW = build.limbW * (FIGHTER_HEIGHT / DESIGN_H), M = build.muscle;
   const hands = (STYLES[style] && STYLES[style].hands) || 'fist';
@@ -218,7 +219,7 @@ export function renderPose(body, pose, style, buf) {
   const perp = [Math.cos(ta), Math.sin(ta)];            // across the body
 
   const end = (p, a, L) => [p[0] + Math.sin(a * D2R) * L, p[1] + Math.cos(a * D2R) * L];
-  const sideHip = (side) => [hip[0] + side * 3 * build.torsoW * K / 1.5, hip[1]];
+  const sideHip = (side) => [hip[0] + side * 3 * build.torsoW * build.hips * K / 1.5, hip[1]];
   const sideShoulder = (side) => [shoulder[0] + perp[0] * side * (shoulderW / 2 - 2), shoulder[1] + perp[1] * side * (shoulderW / 2 - 2)];
 
   function leg(side, thighA, shinA, footA, k) {
@@ -259,8 +260,14 @@ export function renderPose(body, pose, style, buf) {
   // torso quad: p(t, s) with t 0 = shoulders .. 1 = hips, s = -1..1 across
   const tp = (t, s) => {
     const cx = shoulder[0] + (hip[0] - shoulder[0]) * t, cy = shoulder[1] + (hip[1] - shoulder[1]) * t;
-    const w = (shoulderW + (waistW - shoulderW) * t) / 2;
+    const pinch = (1 - build.waist) * Math.max(0, 1 - Math.abs(t - 0.7) / 0.3);
+    const w = (shoulderW + (waistW * build.hips - shoulderW) * t) * (1 - pinch) / 2;
     return [cx + perp[0] * w * s, cy + perp[1] * w * s];
+  };
+  // torso outline sampled along the body so the waist curve shows
+  const torsoPts = () => {
+    const ts = [0, 0.3, 0.5, 0.7, 0.85, 1];
+    return ts.map((t) => tp(t, 1)).concat(ts.slice().reverse().map((t) => tp(t, -1)));
   };
   const mid = (t) => [shoulder[0] + (hip[0] - shoulder[0]) * t, shoulder[1] + (hip[1] - shoulder[1]) * t];
   const band = (t1, t2, c, inset = 0, flat = false) => poly(b, [tp(t1, -1 + inset), tp(t1, 1 - inset), tp(t2, 1 - inset), tp(t2, -1 + inset)], hex(c), perp, mid((t1 + t2) / 2), shoulderW / 2, flat);
@@ -272,7 +279,7 @@ export function renderPose(body, pose, style, buf) {
   // neck
   capsule(b, shoulder[0], shoulder[1], shoulder[0] + axis[0] * 5 * K / 1.5, shoulder[1] + axis[1] * 5 * K / 1.5, 7 * build.torsoW * K / 1.5, skin);
   // torso
-  poly(b, [tp(0, -1), tp(0, 1), tp(1, 1), tp(1, -1)], col.torso, perp, mid(0.5), shoulderW / 2);
+  poly(b, torsoPts(), col.torso, perp, mid(0.5), shoulderW / 2);
   // muscle definition on exposed torsos
   const exposed = st === 'bikini' || st === 'bare';
   if (exposed || st === 'vest') {
@@ -305,7 +312,10 @@ export function renderPose(body, pose, style, buf) {
     const cl = tp(0.3, -0.3), cr = tp(0.3, 0.3);
     capsule(b, cl[0], cl[1], cl[0], cl[1], 4.5 * LW, hex(C.top)); capsule(b, cr[0], cr[1], cr[0], cr[1], 4.5 * LW, hex(C.top));
     band(0.84, 1.0, C.bottom, 0, false);
-    if (C.accent) { dot(0.24, -0.45, hex(C.accent)); dot(0.27, 0.5, hex(C.accent)); dot(0.88, -0.3, hex(C.accent)); dot(0.9, 0.35, hex(C.accent)); }
+    if (C.accent) { // glitter
+      const g = hex(C.accent);
+      for (const [t, sd] of [[0.22, -0.5], [0.27, 0.45], [0.33, -0.2], [0.24, 0.1], [0.36, 0.55], [0.87, -0.35], [0.9, 0.3], [0.95, -0.05], [0.86, 0.1]]) dot(t, sd, g);
+    }
   } else if (st === 'leotard') {
     const s1 = tp(0.05, -0.95), s2 = tp(0.95, 0.95);
     line(b, s1[0], s1[1], s2[0], s2[1], hex(C.top2 || '#ffffff'));

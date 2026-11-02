@@ -157,13 +157,13 @@ match.events                     // events produced by the last step, e.g.
   // { type:'block', x, y } { type:'whiff' } { type:'jump', who } { type:'land', who }
   // { type:'special', who, id } { type:'ko', who } { type:'roundStart' }
   // { type:'roundEnd', winner:0|1|-1 } { type:'matchEnd', winner }
-  // { type:'projectile', x, y } { type:'quake' } { type:'teleport', x, y }
+  // { type:'projectile', x, y } { type:'splash', x, y } { type:'quake' } { type:'teleport', x, y }
 match.phase    // 'intro' | 'fight' | 'ko' | 'roundEnd' | 'matchEnd'
 match.phaseTimer, match.round, match.wins  // wins: [p1Wins, p2Wins]
 match.timer    // seconds left (number, floor it to show)
 match.frame
 match.fighters // [f1, f2]
-match.projectiles // [{ x, y, vx, vy, owner, kind, life }]
+match.projectiles // [{ x, y, vx, vy, owner, kind, life, g? }]  (g = gravity, optional)
 match.camX     // camera left edge in stage coords (0..STAGE_W-VW)
 match.fx       // decorative particles: [{ x, y, vx, vy, life, color, size }]
 ```
@@ -185,7 +185,7 @@ f = {
   onGround: bool, crouching: bool,
   specialUsed: bool,             // the player performed the secret power
   jumpsLeft,                     // for double jump passive
-  rage: frames remaining of damage boost (power_pose)
+  rage: frames remaining of damage boost (kept in the state, but no power sets it now)
 }
 ```
 
@@ -226,8 +226,20 @@ Secret powers (`def.special.id`):
 | bull_rush | JAX | fast dash forward with armor, heavy hit |
 | ground_quake | BRICK | ground slam: shockwave on the floor, knocks down grounded opponent anywhere in range |
 | teleport_strike | MORGANA | vanishes, appears behind the opponent and strikes |
-| power_pose | NOVA | flex burst: pushes the opponent back, 10 s damage boost (rage) |
+| protein_shake | NOVA | lobs a shaker bottle (frame 10 of 34): arc projectile, 12 damage, heavy, splashes on the floor |
 | ribbon_lash | LILI | long multi-hit ribbon whip, long reach |
+
+`protein_shake` lasts `SPECIAL_DURATION.protein_shake` = 34 frames. The input
+is down, down, kick. At frame 10 NOVA throws a projectile with `kind: 'shake'`,
+`vx` 4.2 * facing, `vy` -6.8 and gravity `g` 0.3. It does damage 12, knockback 5,
+hitstun 20, and it is heavy. The CPU (`ai.js`, `specialFits`) uses it at distance
+120..400 when the opponent is on the ground.
+
+A projectile with a `g` field falls with that gravity. When it reaches the floor
+(`y >= 0`) it ends with a `splash` event. When it hits a fighter it emits
+`splash` instead of `projectileHit`. The fight screen draws the bottle with
+`drawShaker()`, makes pink and white drops on `splash` and plays the block sound.
+The style `fitness.js` has a `special` throw animation (34 frames).
 
 `ribbon_lash` is a throw and return. `SPECIAL_DURATION.ribbon_lash` is 46
 frames. The stick leaves the hand at `RIBBON.start` (frame 8) and flies for
@@ -252,7 +264,7 @@ shins, feet) placed by named key poses (joint angles). The renderer:
   number of in-betweens; total animation duration is preserved);
 - rasterizes each part as a shaded capsule/polygon (three tones from a fixed
   light direction), adds outfit details (collar, belt, bikini, leotard
-  sparkles, gloves, soles, muscle lines) and a 1 px dark outline;
+  sparkles, glitter dots on the bikini, gloves, soles, muscle lines) and a 1 px dark outline;
 - crops each frame to its bounding box and stores it in an offscreen canvas.
 
 `js/poses.js` holds the base key poses (`POSES`) and `ATTACK_TOTAL`, the
@@ -311,8 +323,15 @@ body: {
   colors: { top: '#', top2: '#', bottom: '#', shoes: '#', gloves: '#', belt: '#', accent: '#' },
   build: { height: 1.0, torsoW: 1.0, limbW: 1.0, shoulders: 1.0, muscle: 0.5 },
   // height 0.8 .. 1.2 ; torsoW 0.7 .. 1.5 ; limbW 0.7 .. 1.5 ; muscle 0 .. 1
+  // optional: waist (default 1), hips (default 1)
 }
 ```
+
+Optional `build` fields: `waist` (default 1) pinches the torso near 70% of its
+height when lower than 1. `hips` (default 1) scales the hip line width and the
+hip joint spacing. The torso polygon is sampled at six heights, so the curve
+shows. NOVA uses `waist: 0.72` and `hips: 1.35`. The bikini outfit draws nine
+glitter dots in the accent color.
 
 The hair is drawn as part of the head slot background only when the fighter
 uses its default pixel face; a custom face replaces the entire head slot.

@@ -284,19 +284,20 @@ export const FIGHTERS = [
     stats: { hp:115, speed:1, jump:1, power:1.2, weight:1 },
     passive: null,
     special: {
-      id: 'power_pose',
-      name: { en: 'POWER POSE', es: 'POSE DE PODER' },
+      id: 'protein_shake',
+      name: { en: 'PROTEIN SHAKE', es: 'BATIDO DE PROTEÍNAS' },
       sequence: ['2', '2', 'K'],
-      desc: { en: 'Flex burst pushes away, boosts power', es: 'Pose que empuja y aumenta el poder' },
+      desc: { en: 'Lobs a shaker bottle in an arc', es: 'Lanza un batido en parábola' },
     },
     style: 'fitness',
     body: {
-      skin: '#c98a54',
+      skin: '#c8804e',
       hair: '#f0d060',
       hairStyle: 'ponytail',
       outfitStyle: 'bikini',
-      colors: { 'top': '#ff2fb0', 'top2': '#d41f94', 'bottom': '#ff2fb0', 'shoes': '#c98a54', 'gloves': '#c98a54', 'belt': '#ffd040', 'accent': '#ffd040' },
-      build: { height: 1, torsoW: 1.1, limbW: 1, shoulders: 1.2, muscle: 1 },
+      colors: { 'top': '#b8143c', 'top2': '#ff5080', 'bottom': '#b8143c', 'shoes': '#c8804e', 'gloves': '#c8804e', 'belt': '#ffd040', 'accent': '#ffe6a0' },
+      // bikini fitness competitor: lean toned limbs, visible abs, narrow waist, wider hips
+      build: { height: 1, torsoW: 0.95, limbW: 0.82, shoulders: 1.0, muscle: 0.72, waist: 0.72, hips: 1.35 },
     },
     face: [
       '........................kkkkkkkkkkk.',

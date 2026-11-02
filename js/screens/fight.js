@@ -105,6 +105,7 @@ export function createScreen(game) {
         case 'special': a.sfx('special'); break;
         case 'projectile': a.sfx('projectile'); break;
         case 'projectileHit': sparks(e.x, e.y, 12, ['#fff', '#ffb000', '#ff4000']); break;
+        case 'splash': sparks(e.x, e.y - 6, 22, ['#ffffff', '#ff7fd0', '#ffb3e6', '#ff2fb0']); a.sfx('block'); break;
         case 'quake': a.sfx('quake'); quakes.push({ x: e.x, life: 30 }); for (let i = -6; i <= 6; i++) dust(e.x + i * 22); break;
         case 'teleport': a.sfx('teleport'); puffs.push({ x: e.x, y: e.y - 40, life: 20 }); break;
         case 'burst': bursts.push({ x: e.x, y: e.y, life: 24 }); break;
@@ -260,12 +261,26 @@ export function createScreen(game) {
     for (const p of match.projectiles) {
       const x = Math.round(p.x), y = Math.round(FLOOR_Y + p.y);
       const dir = p.vx >= 0 ? 1 : -1;
+      if (p.kind === 'shake') { drawShaker(ctx, x, y, dir * (tick * 0.22)); continue; }
       ctx.fillStyle = '#ff6a00'; ctx.fillRect(x - 12, y - 8, 24, 16);
       ctx.fillStyle = '#ffd23f'; ctx.fillRect(x - 8, y - 5, 17, 10);
       ctx.fillStyle = '#fff'; ctx.fillRect(x - 2 + dir * 3, y - 2, 6, 4);
       ctx.fillStyle = '#ff6a00';
       for (let i = 1; i <= 4; i++) ctx.fillRect(x - dir * (12 + i * 6), y - 3 + ((tick + i) % 4), 4, 3);
     }
+  }
+  // spinning shaker bottle: pink body, white band, yellow lid, a few drops behind it
+  function drawShaker(ctx, x, y, angle) {
+    ctx.save();
+    ctx.translate(x, y); ctx.rotate(angle);
+    ctx.fillStyle = '#1a1020'; ctx.fillRect(-7, -12, 14, 24);           // outline
+    ctx.fillStyle = '#ff2fb0'; ctx.fillRect(-6, -8, 12, 19);            // body
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(-6, -2, 12, 3);             // label band
+    ctx.fillStyle = '#ffd040'; ctx.fillRect(-5, -11, 10, 4);            // lid
+    ctx.fillStyle = '#ff9fe0'; ctx.fillRect(-4, 2, 2, 7);               // highlight
+    ctx.restore();
+    ctx.fillStyle = (tick & 2) ? '#ffb3e6' : '#ffffff';
+    for (let i = 1; i <= 3; i++) ctx.fillRect(x - Math.sign(angle || 1) * i * 5, y + 8 + ((tick + i) % 3), 2, 2);
   }
   function drawRibbons(ctx) {
     // sparkle ring where the thrown ribbon hits (n 1 = on the way out, 2 = on the way back)

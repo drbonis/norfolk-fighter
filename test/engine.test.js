@@ -171,3 +171,25 @@ test('the ribbon throw flies out and back and can hit twice', () => {
   assert.ok(brick.hp < hp0);
   assert.strictEqual(lili.ribbonTip, null);
 });
+
+test('the protein shake flies in an arc and splashes', () => {
+  const m = startFight('nova', 'jax');
+  const [nova, jax] = m.fighters;
+  m.step(cmd({ special: true }), N);
+  assert.strictEqual(nova.state, 'special');
+  let shake = null, minVy = 0;
+  for (let i = 0; i < 12 && !shake; i++) { m.step(N, N); shake = m.projectiles.find((p) => p.kind === 'shake'); }
+  assert.ok(shake, 'shake projectile created');
+  assert.ok(shake.vy < 0 && shake.g > 0);
+  let ended = false, landedX = 0;
+  for (let i = 0; i < 200 && !ended; i++) {
+    m.step(N, N);
+    const p = m.projectiles.find((q) => q.kind === 'shake');
+    if (p) minVy = Math.min(minVy, p.vy);
+    const sp = m.events.find((e) => e.type === 'splash');
+    if (sp) { ended = true; landedX = sp.x; }
+  }
+  assert.ok(ended, 'the shake splashed');
+  assert.ok(landedX > nova.x + 80, 'it travelled forward: ' + (landedX - nova.x));
+  assert.ok(!m.projectiles.some((q) => q.kind === 'shake'));
+});

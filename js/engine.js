@@ -25,7 +25,7 @@ export const ATTACKS = {
 };
 const LOOP_ANIMS = new Set(['idle', 'walk', 'walkBack', 'crouch', 'win', 'specialPose']);
 
-export const SPECIAL_DURATION = { fireball: 30, bull_rush: 32, ground_quake: 40, teleport_strike: 30, power_pose: 40, ribbon_lash: 46 };
+export const SPECIAL_DURATION = { fireball: 30, bull_rush: 32, ground_quake: 40, teleport_strike: 30, protein_shake: 34, ribbon_lash: 46 };
 // Ribbon throw: the stick leaves the hand at frame `start`, flies `flight` frames
 // (out and back) and reaches `reach` px beyond the hand offset `hand`.
 export const RIBBON = { start: 8, flight: 34, reach: 210, hand: 24 };
@@ -172,11 +172,10 @@ function startAttack(f, name) {
 function startSpecial(m, f, opp) {
   const id = f.def.special.id;
   f.specialId = id; f.stateTimer = 0; f.hasHit = false; f.hitCount = 0; f.vx = 0;
-  setState(f, 'special', { fireball: 'special', bull_rush: 'dash', ground_quake: 'slam', teleport_strike: 'special', power_pose: 'specialPose', ribbon_lash: 'special' }[id]);
+  setState(f, 'special', { fireball: 'special', bull_rush: 'dash', ground_quake: 'slam', teleport_strike: 'special', protein_shake: 'special', ribbon_lash: 'special' }[id]);
   if (!f.specialUsed) { f.specialUsed = true; m.events.push({ type: 'firstSpecial', who: f.index, id }); }
   m.events.push({ type: 'special', who: f.index, id, x: f.x, y: f.y });
   if (id === 'bull_rush') f.armor = 26;
-  if (id === 'power_pose') { f.armor = 14; }
   if (id === 'teleport_strike') { f.invuln = 14; f.visible = false; }
 }
 
@@ -220,15 +219,12 @@ function updateSpecial(m, f, opp) {
         if (applyHit(m, f, opp, { damage: 15, hitbox: hb, knockback: 6, hitstun: 22, heavy: true, knockdown: true }, { chip: 2 })) f.hasHit = true;
       }
     }
-  } else if (id === 'power_pose') {
-    if (t === 8) {
-      f.rage = 600;
-      m.events.push({ type: 'burst', x: f.x, y: f.y - 60, who: f.index }); m.shake = 6;
-      if (Math.abs(opp.x - f.x) < 105 && Math.abs(opp.y) < 60) {
-        const dir = opp.x >= f.x ? 1 : -1;
-        const r = applyHit(m, f, opp, { damage: 8, hitbox: { x: -105, y: -105, w: 210, h: 105 }, knockback: 10, hitstun: 18, heavy: true }, { chip: 2 });
-        if (r === 'block') opp.vx = dir * 7.5;
-      }
+  } else if (id === 'protein_shake') {
+    // lob a shaker bottle: it flies in a parabola and splashes on the opponent or the floor
+    if (t === 10) {
+      const x = f.x + f.facing * 21, y = f.y - 96;
+      m.projectiles.push({ x, y, vx: f.facing * 4.2, vy: -6.8, g: 0.3, owner: f.index, kind: 'shake', life: 240, w: 21, h: 24, damage: 12, knockback: 5, hitstun: 20, heavy: true, splash: true });
+      m.events.push({ type: 'projectile', x, y, who: f.index, kind: 'shake' });
     }
   } else if (id === 'ribbon_lash') {
     // The ribbon stick flies out and comes back like a boomerang. It can hit once on
@@ -408,14 +404,16 @@ function separate(m) {
 function updateProjectiles(m) {
   const ps = m.projectiles;
   for (const p of ps) {
+    if (p.g) p.vy += p.g;           // lobbed projectiles fall
     p.x += p.vx; p.y += p.vy; p.life--;
     if (p.x < -60 || p.x > STAGE_W + 60) p.life = 0;
+    if (p.g && p.y >= 0) { p.y = 0; p.life = 0; m.events.push({ type: 'splash', x: p.x, y: 0 }); }
     if (p.life <= 0 || p.hit) continue;
     const vic = m.fighters[1 - p.owner], att = m.fighters[p.owner];
     const box = { x: p.x - p.w / 2, y: p.y - p.h / 2, w: p.w, h: p.h };
     if (overlaps(box, hurtbox(vic))) {
       const r = applyHit(m, att, vic, { damage: p.damage, hitbox: { x: 0, y: -78, w: 24, h: 18 }, knockback: p.knockback, hitstun: p.hitstun, heavy: p.heavy }, { chip: 2 });
-      if (r) { p.hit = true; p.life = 0; m.events.push({ type: 'projectileHit', x: p.x, y: p.y }); }
+      if (r) { p.hit = true; p.life = 0; m.events.push({ type: p.splash ? 'splash' : 'projectileHit', x: p.x, y: p.y }); }
     }
   }
   // projectiles cancel each other

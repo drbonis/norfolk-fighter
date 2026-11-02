@@ -29,5 +29,10 @@ export const style = {
             P({ torso: 12, bThigh: -30, bShin: 10, fThigh: 30, fShin: -10, bUpper: 60, bFore: 140, fUpper: 70, fFore: 140, flip: true, dur: 3, tw: 0 }),
             P({ torso: 50, hip: [2, -31], bThigh: -112, bShin: -110, bFoot: 90, fThigh: 12, fShin: -8, bUpper: 130, bFore: 150, fUpper: 50, fFore: 100, head: [4, 3], flip: true, dur: 7, tw: 0 }),
             P({ torso: -4, bThigh: -24, bShin: 6, fThigh: 24, fShin: -6, bUpper: -30, bFore: 90, fUpper: 30, fFore: 90, dur: 13, tw: 3 })],
+    // protein shake throw (34 frames): bottle pulled back, overhand lob, follow-through to the guard
+    special: [P({ torso: -12, hip: [-2, -30], bUpper: -30, bFore: 90, fUpper: -150, fFore: -165, bThigh: -22, bShin: 6, fThigh: 18, fShin: -4, head: [-2, 0], dur: 8, tw: 2 }),
+              P({ torso: 20, hip: [4, -29], bUpper: -40, bFore: 70, fUpper: 125, fFore: 135, bThigh: -34, bShin: 12, fThigh: 36, fShin: -14, head: [3, 0], dur: 6, tw: 0 }),
+              P({ torso: 8, hip: [2, -30], bUpper: -30, bFore: 90, fUpper: 95, fFore: 115, bThigh: -24, bShin: 6, fThigh: 24, fShin: -6, dur: 8, tw: 2 }),
+              P({ hip: [0, -31], torso: -6, bThigh: -20, bShin: 5, fThigh: 20, fShin: -5, bUpper: -30, bFore: 90, fUpper: 30, fFore: 90, dur: 12, tw: 3 })],
     win: POSES.specialPose,
 };

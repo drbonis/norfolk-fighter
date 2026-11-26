@@ -4,7 +4,7 @@ import { VW, VH, FLOOR_Y, STAGE_W } from '../config.js';
 import { createMatch } from '../engine.js';
 import { createAI } from '../ai.js';
 import { getFighter } from '../fighters.js';
-import { buildFighterSprites, drawFighterFrame, handWorld } from '../sprites.js';
+import { buildFighterSprites, drawFighterFrame, handWorld, drawFloorShadow, headImage } from '../sprites.js';
 import { createRibbon } from '../ribbon.js';
 import { STAGES } from '../stages.js';
 import { drawText } from '../font.js';
@@ -244,12 +244,9 @@ export function createScreen(game) {
     // floor shadow
     const lying = f.state === 'knockdown' || f.state === 'ko';
     const sw = lying ? 60 : Math.max(18, 40 - Math.min(30, -f.y / 6));
-    ctx.fillStyle = 'rgba(0,0,0,0.28)';
-    ctx.fillRect(Math.round(f.x - sw / 2), FLOOR_Y - 3, Math.round(sw), 4);
-    ctx.fillRect(Math.round(f.x - sw / 2) + 3, FLOOR_Y - 4, Math.round(sw) - 6, 1);
+    drawFloorShadow(ctx, f.x, FLOOR_Y, sw, Math.max(0.45, 1 + f.y / 160));
     const frame = fighterFrame(f);
-    let head = game.faces.headFor(f.def);
-    if ((f.facing < 0) !== !!frame.flip && head) head = game.faces.mirrored(head);
+    const head = headImage(game.faces, f.def, frame, f.facing);
     const blink = (f.state === 'getup' || (f.invuln > 0 && f.state !== 'special')) && (tick & 2);
     if (blink) return;
     const opts = {};

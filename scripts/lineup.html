@@ -1,0 +1,30 @@
+<!doctype html>
+<!-- Fighter line-up: one frame of every fighter side by side, zoomed.
+     Open scripts/lineup.html?anim=idle&frame=0&scale=4[&fighters=jax,nova] through scripts/serve.sh
+     or render it with: bash scripts/lineup.sh <out.png> [anim] [frame] [scale] -->
+<html><head><meta charset="utf-8"><style>body{margin:0;background:#2a2a3a}canvas{image-rendering:pixelated}</style></head>
+<body><canvas id="c"></canvas>
+<script type="module">
+import { FIGHTERS } from '../js/fighters.js';
+import { buildFighterSprites, drawFighterFrame, headImage } from '../js/sprites.js';
+import { createFaceStore } from '../js/faces.js';
+const faces = createFaceStore();
+const q = new URLSearchParams(location.search);
+const anim = q.get('anim') || 'idle', fi = parseInt(q.get('frame') || '0'), scale = parseInt(q.get('scale') || '4');
+const ids = (q.get('fighters') || FIGHTERS.map((f) => f.id).join(',')).split(',');
+const defs = ids.map((id) => FIGHTERS.find((f) => f.id === id)).filter(Boolean);
+const cell = 150, c = document.getElementById('c'), ctx = c.getContext('2d');
+c.width = defs.length * cell; c.height = 170;
+c.style.width = c.width * scale + 'px'; c.style.height = c.height * scale + 'px';
+ctx.imageSmoothingEnabled = false;
+ctx.fillStyle = '#3a3a52'; ctx.fillRect(0, 0, c.width, c.height);
+ctx.fillStyle = '#5a5a74'; ctx.fillRect(0, 160, c.width, 10);
+defs.forEach((d, i) => {
+  const set = buildFighterSprites(d.body, d.id);
+  const frames = set.frames[anim] || set.frames.idle;
+  const fr = frames[Math.min(fi, frames.length - 1)];
+  drawFighterFrame(ctx, fr, headImage(faces, d, fr, 1), i * cell + cell / 2, 160, 1);
+  ctx.fillStyle = '#fff'; ctx.font = '10px monospace'; ctx.fillText(d.id + ' ' + anim + '#' + fi, i * cell + 4, 12);
+});
+
+</script></body></html>

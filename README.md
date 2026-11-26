@@ -99,6 +99,8 @@ The file `.nojekyll` tells GitHub Pages to serve the files as they are.
 ## Add your face
 
 Open FACES in the game, pick a fighter and follow the steps.
+You can upload two faces: a front face and a side face (profile, looking right).
+Use the VIEW selector to choose one. The front face shows in the intro, the win pose and the select screen. The side face shows during the fight. If you upload only one face, the game uses it in both views.
 You need an image generator to make a caricature from a selfie.
 See [docs/FACES.md](docs/FACES.md) for the full guide.
 
@@ -141,6 +143,8 @@ There is no build step. Edit the files and reload the page.
 
 - `scripts/check.sh`: checks the syntax of all JavaScript files and runs the Node tests (34 tests now).
 - `bash scripts/poses.sh <out.png> <fighterId> <anim1,anim2,...> [hand=1]`: saves a sheet with every frame of the listed animations (headless Chrome).
+- `bash scripts/lineup.sh <out.png> [anim] [frame] [scale] [fighters]`: saves one frame of every fighter side by side, zoomed (headless Chrome).
+- `node scripts/heads.mjs [preview.png] [zoom]`: writes the default head images (front and side) to `assets/faces/`, and an optional zoomed preview sheet.
 - `scripts/screenshot.sh <output.png> [path] [width] [height] [delay_ms]`: saves a screenshot with headless Chrome.
 
 ## License

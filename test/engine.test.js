@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { createMatch } from '../js/engine.js';
-import { getFighter } from '../js/fighters.js';
+import { createMatch, step } from '../js/engine.js';
+import { getFighter, FIGHTERS } from '../js/fighters.js';
 
 const N = { x: 0, y: 0, punch: false, kick: false, special: false };
 const cmd = (o) => Object.assign({}, N, o);
@@ -193,3 +193,19 @@ test('the protein shake flies in an arc and splashes', () => {
   assert.ok(landedX > nova.x + 80, 'it travelled forward: ' + (landedX - nova.x));
   assert.ok(!m.projectiles.some((q) => q.kind === 'shake'));
 });
+
+test('fighters face the camera in the intro, then turn into the idle stance', () => {
+  const m = createMatch({ p1Def: FIGHTERS[0], p2Def: FIGHTERS[3], stageId: 'docks' });
+  const n = { x: 0, y: 0, punch: false, kick: false, special: false };
+  const run = (k) => { for (let i = 0; i < k; i++) step(m, n, n); };
+  run(100);
+  assert.strictEqual(m.phase, 'intro');
+  assert.strictEqual(m.fighters[0].anim, 'intro');
+  run(52);
+  assert.strictEqual(m.phase, 'fight');
+  assert.strictEqual(m.fighters[0].anim, 'turnIn');
+  assert.strictEqual(m.fighters[1].anim, 'turnIn');
+  run(8);
+  assert.strictEqual(m.fighters[0].anim, 'idle');
+});
+

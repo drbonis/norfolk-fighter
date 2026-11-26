@@ -9,6 +9,11 @@
 // flip = true draws the pose mirrored (the fighter shows their back to the opponent);
 // no in-betweens are generated across a flip change.
 // Attack animations must keep their total duration equal to ATTACK_TOTAL[name] (engine timings).
+// turn = how much the body faces the camera: 0 = profile, 1 = front. Fight poses use FIGHT_TURN
+// (three-quarter view); ANIM_TURN lists the animations that face the camera. Missing values are
+// filled by getAnimKeys(); the value is tweened like a joint angle, so turning is smooth.
+export const FIGHT_TURN = 0.35;
+export const ANIM_TURN = { intro: 1, win: 1, specialPose: 1, knockdown: 0.8, ko: 0.8, getup: 0.6 };
 export const BASE = {
   hip: [0, -30], torso: 0,
   bThigh: -22, bShin: 6, fThigh: 22, fShin: -6, bFoot: 0, fFoot: 0,
@@ -112,6 +117,11 @@ export const POSES = {
   special: [
     P({ torso: 8, bUpper: 20, bFore: 140, fUpper: 40, fFore: 120, fThigh: 40, fShin: -20, bThigh: -30, bShin: 8, dur: 6, tw: 1 }),
     P({ torso: 14, bUpper: 85, bFore: 95, fUpper: 95, fFore: 85, fThigh: 45, fShin: -25, bThigh: -32, bShin: 8, head: [2, 0], dur: 16, tw: 0 }),
+  ],
+  // round intro: the fighter faces the camera, feet apart, fists ready; turnIn (generated) rotates to the idle stance
+  intro: [
+    P({ bThigh: -24, bShin: 4, fThigh: 24, fShin: -4, bUpper: 35, bFore: 115, fUpper: 35, fFore: 115, dur: 30, tw: 6 }),
+    P({ bThigh: -24, bShin: 4, fThigh: 24, fShin: -4, bUpper: 40, bFore: 105, fUpper: 40, fFore: 105, hip: [0, -31], head: [0, 1], dur: 30, tw: 6 }),
   ],
   specialPose: [
     P({ torso: -3, bThigh: -28, bShin: 8, fThigh: 28, fShin: -8, bUpper: 100, bFore: 185, fUpper: 100, fFore: 185, dur: 10, tw: 2 }),

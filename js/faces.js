@@ -1,8 +1,9 @@
 // Custom face store: load/save head images, process uploaded photos into
-// 16-color pixel heads, render default pixel faces.
+// 16-color pixel heads, provide the default front and side heads (js/headart.js, assets/faces).
 // DOM-light: no document access at import time (safe to import in Node).
 import { HEAD_W, HEAD_H } from './config.js';
 import { storage } from './storage.js';
+import { paintHead } from './headart.js';
 
 const OUTLINE = [16, 16, 16];   // #101010
 const MAX_COLORS = 16;
@@ -172,20 +173,28 @@ function processImage(source, crop) {
 
 // ---------- store ----------
 
+// Views: 'front' (intro, win pose, select screen) and 'side' (fight poses, looking right).
+export const VIEWS = ['front', 'side'];
+// Which uploaded or default image shows for a view. An upload wins over the default
+// art; when only the other view was uploaded, that upload shows in both views.
+export function pickHead(custom, other, fallback) { return custom || other || fallback; }
+
 export function createFaceStore() {
-  const cache = new Map();      // id -> canvas | null (null = known missing)
-  const loading = new Map();    // id -> Promise
-  const defaults = new Map();   // def.id -> canvas
+  const cache = new Map();      // 'id|view' -> canvas | null (null = known missing)
+  const loading = new Map();    // 'id|view' -> Promise
+  const defaults = new Map();   // 'id|view' -> canvas (PNG from assets/faces, or painted)
   const flips = new WeakMap();  // canvas -> mirrored canvas
 
-  function key(id) { return 'face:' + id; }
+  const ck = (id, view) => id + '|' + view;
+  function key(id, view) { return 'face:' + id + (view === 'side' ? ':side' : ''); }
 
-  function load(id) {
-    if (cache.get(id)) return Promise.resolve(cache.get(id));
-    if (loading.has(id)) return loading.get(id);
-    const url = storage.getRaw(key(id));
-    if (!url) {
-      cache.set(id, null);
+  function load(id, view = 'front') {
+    const k = ck(id, view);
+    if (cache.get(k)) return Promise.resolve(cache.get(k));
+    if (loading.has(k)) return loading.get(k);
+    const url = storage.getRaw(key(id, view));
+    if (!url || typeof Image === 'undefined') {
+      cache.set(k, null);
       return Promise.resolve(null);
     }
     const p = new Promise((resolve) => {
@@ -194,73 +203,78 @@ export function createFaceStore() {
         const c = makeCanvas(HEAD_W, HEAD_H);
         c.getContext('2d').drawImage(im, 0, 0, HEAD_W, HEAD_H);
         // ignore a result that arrives after set()/remove() replaced it
-        if (loading.get(id) === p) cache.set(id, c);
-        loading.delete(id);
-        resolve(cache.get(id) || null);
+        if (loading.get(k) === p) cache.set(k, c);
+        loading.delete(k);
+        resolve(cache.get(k) || null);
       };
       im.onerror = () => {
-        if (loading.get(id) === p) cache.set(id, null);
-        loading.delete(id);
+        if (loading.get(k) === p) cache.set(k, null);
+        loading.delete(k);
         resolve(null);
       };
       im.src = url;
     });
-    loading.set(id, p);
+    loading.set(k, p);
     return p;
   }
 
-  function get(id) {
-    if (cache.has(id)) return cache.get(id);
-    load(id); // async; returns null until ready
-    return cache.has(id) ? cache.get(id) : null;
+  function get(id, view = 'front') {
+    const k = ck(id, view);
+    if (cache.has(k)) return cache.get(k);
+    load(id, view); // async; returns null until ready
+    return cache.has(k) ? cache.get(k) : null;
   }
 
   function preload(ids) {
-    return Promise.all(ids.map(load));
+    return Promise.all(ids.flatMap((id) => VIEWS.map((v) => load(id, v))));
   }
 
-  function set(id, canvas) {
+  function set(id, canvas, view = 'front') {
     const copy = makeCanvas(HEAD_W, HEAD_H);
     copy.getContext('2d').drawImage(canvas, 0, 0);
-    loading.delete(id);
-    cache.set(id, copy);
-    storage.setRaw(key(id), copy.toDataURL('image/png'));
+    const k = ck(id, view);
+    loading.delete(k);
+    cache.set(k, copy);
+    storage.setRaw(key(id, view), copy.toDataURL('image/png'));
   }
 
-  function remove(id) {
-    loading.delete(id);
-    cache.set(id, null);
-    storage.remove(key(id));
+  function remove(id, view = 'front') {
+    const k = ck(id, view);
+    loading.delete(k);
+    cache.set(k, null);
+    storage.remove(key(id, view));
   }
 
-  function has(id) {
-    if (cache.get(id)) return true;
-    if (cache.get(id) === null) return false;
-    return storage.getRaw(key(id)) !== null;
+  function has(id, view = 'front') {
+    const k = ck(id, view);
+    if (cache.get(k)) return true;
+    if (cache.get(k) === null) return false;
+    return storage.getRaw(key(id, view)) !== null;
   }
 
-  function defaultHead(def) {
-    let c = defaults.get(def.id);
+  // Default head: the painted art at once, replaced by assets/faces/<id>-<view>.png
+  // when that file has loaded (so a hand-edited PNG wins).
+  function defaultHead(def, view = 'front') {
+    const k = ck(def.id, view);
+    let c = defaults.get(k);
     if (c) return c;
     c = makeCanvas(HEAD_W, HEAD_H);
     const g = c.getContext('2d');
-    const rows = def.face || [];
-    const pal = def.facePalette || {};
-    for (let y = 0; y < HEAD_H && y < rows.length; y++) {
-      const row = rows[y];
-      for (let x = 0; x < HEAD_W && x < row.length; x++) {
-        const ch = row[x];
-        if (ch === '.' || !pal[ch]) continue;
-        g.fillStyle = pal[ch];
-        g.fillRect(x, y, 1, 1);
-      }
+    const img = g.createImageData(HEAD_W, HEAD_H);
+    img.data.set(paintHead(def, view));
+    g.putImageData(img, 0, 0);
+    defaults.set(k, c);
+    if (typeof Image !== 'undefined') {
+      const im = new Image();
+      im.onload = () => { g.clearRect(0, 0, HEAD_W, HEAD_H); g.drawImage(im, 0, 0, HEAD_W, HEAD_H); };
+      im.src = new URL('../assets/faces/' + def.id + '-' + view + '.png', import.meta.url).href;
     }
-    defaults.set(def.id, c);
     return c;
   }
 
-  function headFor(def) {
-    return get(def.id) || defaultHead(def);
+  function headFor(def, view = 'front') {
+    const other = view === 'side' ? 'front' : 'side';
+    return pickHead(get(def.id, view), get(def.id, other), null) || defaultHead(def, view);
   }
 
   function mirrored(canvas) {

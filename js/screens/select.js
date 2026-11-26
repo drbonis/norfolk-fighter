@@ -2,7 +2,7 @@
 import { VW, VH, HEAD_W, HEAD_H } from '../config.js';
 import { drawText, textWidth } from '../font.js';
 import { FIGHTERS } from '../fighters.js';
-import { buildFighterSprites, drawFighterFrame } from '../sprites.js';
+import { buildFighterSprites, drawFighterFrame, headImage } from '../sprites.js';
 import { t, tr } from '../i18n.js';
 import { getUnlocked } from '../storage.js';
 
@@ -140,9 +140,9 @@ export function createScreen(game) {
     ctx.fillStyle = 'rgba(0,0,0,0.45)';
     ctx.fillRect(ORIGIN_X - 36, ORIGIN_Y - 2, 72, 5);
     const sp = spritesFor(def);
-    const frames = sp.frames.idle;
+    const frames = sp.frames.intro;
     const f = frames[animFrame % frames.length];
-    drawFighterFrame(ctx, f, game.faces.headFor(def), ORIGIN_X, ORIGIN_Y, 1);
+    drawFighterFrame(ctx, f, headImage(game.faces, def, f, 1), ORIGIN_X, ORIGIN_Y, 1);
 
     const cx = ORIGIN_X;
     drawText(ctx, def.name, cx, ORIGIN_Y + 10, { scale: 2, color: def.color, align: 'center', shadow: '#000' });
@@ -190,7 +190,7 @@ export function createScreen(game) {
       if (p.punch || p.start) { confirm(); return; }
       if (p.kick) { back(); return; }
       // idle animation
-      const frames = spritesFor(FIGHTERS[cursor]).frames.idle;
+      const frames = spritesFor(FIGHTERS[cursor]).frames.intro;
       const f = frames[animFrame % frames.length];
       if (++animTimer >= (f.dur || 8)) { animTimer = 0; animFrame = (animFrame + 1) % frames.length; }
     },

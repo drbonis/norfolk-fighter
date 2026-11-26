@@ -21,6 +21,22 @@ export const STYLE_PROMPT =
   'Include the hair. Only the head: no neck, no shoulders, no background objects. ' +
   'Plain pure white background. Square image.';
 
+// Prompt for the side view (profile).
+// Spanish version (for reference only):
+// "Crea una caricatura de la cara de la foto adjunta, al estilo de un retrato
+//  de personaje de un juego de lucha arcade de 16 bits de los años 90. Vista
+//  lateral (perfil): la cabeza mira hacia la derecha, solo se ve un ojo, y la
+//  nariz y la barbilla apuntan al borde derecho de la imagen. Colores planos y
+//  sólidos, contornos gruesos y oscuros, sin degradados, sin sombreado, sin
+//  textura. Incluye el pelo. Solo la cabeza: sin cuello, sin hombros, sin
+//  objetos de fondo. Fondo blanco puro y liso. Imagen cuadrada."
+export const SIDE_PROMPT =
+  'Create a cartoon caricature of the face in the attached photo, in the style of a 1990s 16-bit arcade fighting game character portrait. ' +
+  'Side view (profile): the head faces to the right, we see only one eye, nose and chin point to the right edge of the image. ' +
+  'Flat solid colors, thick dark outlines, no gradients, no shading, no texture. ' +
+  'Include the hair. Only the head: no neck, no shoulders, no background objects. ' +
+  'Plain pure white background. Square image.';
+
 const INSET = 10;
 let CROP_W = 252, CROP_H = 280;   // replaced in init() by the #face-crop canvas size
 let OVAL = { x: INSET, y: INSET, w: CROP_W - 2 * INSET, h: CROP_H - 2 * INSET };
@@ -33,6 +49,7 @@ export function createScreen(game) {
   let active = false;
   let el = {};
   let fighterId = FIGHTERS[0].id;
+  let faceView = 'front';
 
   // image + view state
   let source = null;          // canvas (downscaled working copy of the photo)
@@ -73,23 +90,47 @@ export function createScreen(game) {
   }
 
   function updateCurrent() {
-    el.current.replaceChildren(copyCanvas(game.faces.headFor(def())));
+    el.current.replaceChildren(copyCanvas(game.faces.headFor(def(), faceView)));
   }
 
   function updateExample() {
     const g = el.example.getContext('2d');
     g.clearRect(0, 0, HEAD_W, HEAD_H);
-    g.drawImage(game.faces.defaultHead(def()), 0, 0);
+    g.drawImage(game.faces.defaultHead(def(), faceView), 0, 0);
   }
 
   function selectFighter(id) {
     fighterId = id;
     el.select.value = id;
-    el.prompt.value = STYLE_PROMPT;
+    refreshView();
+  }
+
+  function refreshView() {
+    const id = fighterId, v = faceView;
+    el.view.value = v;
+    el.prompt.value = v === 'side' ? SIDE_PROMPT : STYLE_PROMPT;
     updateExample();
     updateCurrent();
     // the custom face loads asynchronously the first time
-    game.faces.load(id).then(() => { if (active && fighterId === id) updateCurrent(); });
+    // (an upload of the other view shows when this view has none)
+    Promise.all([game.faces.load(id, 'front'), game.faces.load(id, 'side')]).then(() => { if (active && fighterId === id && faceView === v) updateCurrent(); });
+  }
+
+  function fillViewOptions() {
+    for (const o of el.view.options) o.textContent = t('faces_' + o.value);
+  }
+
+  function mirrorSource() {
+    if (!source) return;
+    const c = document.createElement('canvas');
+    c.width = source.width; c.height = source.height;
+    const g = c.getContext('2d');
+    g.translate(c.width, 0);
+    g.scale(-1, 1);
+    g.drawImage(source, 0, 0);
+    view.ox = CROP_W - (view.ox + source.width * view.zoom);
+    source = c;
+    requestRender();
   }
 
   // ---------- crop canvas ----------
@@ -297,14 +338,14 @@ export function createScreen(game) {
   function save() {
     if (source && dirty) { dirty = false; lastProcess = performance.now(); runProcess(); }
     if (!processed) { flash(el.save, 'faces_no_image'); return; }
-    game.faces.set(fighterId, processed);
+    game.faces.set(fighterId, processed, faceView);
     game.audio.sfx('confirm');
     updateCurrent();
     flash(el.save, 'faces_saved');
   }
 
   function removeFace() {
-    game.faces.remove(fighterId);
+    game.faces.remove(fighterId, faceView);
     game.audio.sfx('back');
     updateCurrent();
   }
@@ -326,7 +367,7 @@ export function createScreen(game) {
       example: $('face-example'), prompt: $('face-prompt'), copy: $('face-copy'),
       file: $('face-file'), crop: $('face-crop'), preview: $('face-preview'),
       preview4: $('face-preview4'), save: $('face-save'), remove: $('face-remove'),
-      back: $('face-back'),
+      back: $('face-back'), view: $('face-view'), mirror: $('face-mirror'),
     };
     CROP_W = el.crop.width; CROP_H = el.crop.height;
     OVAL = { x: INSET, y: INSET, w: CROP_W - 2 * INSET, h: CROP_H - 2 * INSET };
@@ -336,6 +377,13 @@ export function createScreen(game) {
       o.textContent = f.name;
       el.select.appendChild(o);
     }
+    for (const v of ['front', 'side']) {
+      const o = document.createElement('option');
+      o.value = v;
+      el.view.appendChild(o);
+    }
+    el.view.addEventListener('change', () => { faceView = el.view.value; refreshView(); });
+    el.mirror.addEventListener('click', mirrorSource);
     el.select.addEventListener('change', () => selectFighter(el.select.value));
     el.copy.addEventListener('click', copyPrompt);
     el.file.addEventListener('change', () => loadFile(el.file.files[0]));
@@ -357,6 +405,8 @@ export function createScreen(game) {
       game.input.setLayout('hidden');
       el.root.classList.remove('hidden');
       applyI18n();
+      fillViewOptions();
+      if (params && (params.view === 'front' || params.view === 'side')) faceView = params.view;
       source = null; processed = null; dirty = false;
       el.file.value = '';
       pointers.clear();

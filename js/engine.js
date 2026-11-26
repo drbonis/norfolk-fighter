@@ -23,7 +23,7 @@ export const ATTACKS = {
   jumpPunch:   { anim: 'jumpPunch', startup: 4, active: 14, recovery: 4, damage: 8, hitbox: { x: 9, y: -93, w: 39, h: 27 }, knockback: 3.8, hitstun: 16, heavy: false, overhead: true },
   jumpKick:    { anim: 'jumpKick', startup: 5, active: 16, recovery: 4, damage: 10, hitbox: { x: 12, y: -72, w: 48, h: 30 }, knockback: 4.5, hitstun: 18, heavy: true, overhead: true },
 };
-const LOOP_ANIMS = new Set(['idle', 'walk', 'walkBack', 'crouch', 'win', 'specialPose']);
+const LOOP_ANIMS = new Set(['idle', 'walk', 'walkBack', 'crouch', 'intro', 'specialPose']);
 
 export const SPECIAL_DURATION = { fireball: 30, bull_rush: 32, ground_quake: 40, teleport_strike: 30, protein_shake: 34, ribbon_lash: 46 };
 // Ribbon throw: the stick leaves the hand at frame `start`, flies `flight` frames
@@ -265,7 +265,7 @@ function updateFighter(m, f, opp, cmd) {
   switch (f.state) {
     case 'idle': case 'walk': case 'crouch': {
       f.crouching = false;
-      if (!fightOn) { setState(f, 'idle', 'idle'); f.vx = 0; break; }
+      if (!fightOn) { setState(f, 'idle', m.phase === 'intro' ? 'intro' : 'idle'); f.vx = 0; break; }
       if (cmd.special) { startSpecial(m, f, opp); break; }
       if (cmd.y === 1) {
         f.crouching = true; f.vx = 0;
@@ -288,7 +288,7 @@ function updateFighter(m, f, opp, cmd) {
       if (cmd.x !== 0) {
         f.vx = cmd.x * WALK_SPEED * st.speed;
         setState(f, 'walk', cmd.x === f.facing ? 'walk' : 'walkBack');
-      } else { f.vx = 0; setState(f, 'idle', 'idle'); }
+      } else { f.vx = 0; if (!(f.anim === 'turnIn' && f.animFrame < animFrames(f).length - 1)) setState(f, 'idle', 'idle'); }
       break;
     }
     case 'jump': {
@@ -447,7 +447,7 @@ export function step(m, c1, c2) {
     case 'intro':
       m.phaseTimer--;
       updateFighter(m, a, b, NEUTRAL); updateFighter(m, b, a, NEUTRAL);
-      if (m.phaseTimer <= 0) { m.phase = 'fight'; m.events.push({ type: 'fight' }); }
+      if (m.phaseTimer <= 0) { m.phase = 'fight'; m.events.push({ type: 'fight' }); setAnim(a, 'turnIn'); setAnim(b, 'turnIn'); }
       break;
     case 'fight': {
       updateFighter(m, a, b, c1 || NEUTRAL);
